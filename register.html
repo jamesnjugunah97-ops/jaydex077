@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dexstar Dating Site - Register</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffe6e6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .register-box {
+            background-color: white;
+            padding: 30px;
+            width: 300px;
+            text-align: center;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            color: #ff3366;
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #ff3366;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 5px;
+        }
+
+        button:hover {
+            background-color: #e62e5c;
+        }
+
+        .login-link {
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .login-link a {
+            color: #ff3366;
+            text-decoration: none;
+        }
+
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="register-box">
+    <h2>Register</h2>
+
+    <input type="text" id="registerName" placeholder="Full Name" required>
+    <input type="email" id="registerEmail" placeholder="Email" required>
+    <input type="password" id="registerPassword" placeholder="Password" required>
+
+    <button onclick="register()">Register</button>
+
+    <div class="login-link">
+        Already have an account? <a href="login.html">Login here</a>
+    </div>
+</div>
+
+<script>
+    function register() {
+        let users = JSON.parse(localStorage.getItem("users")) || [];
+
+        let name = document.getElementById("registerName").value;
+        let email = document.getElementById("registerEmail").value;
+        let password = document.getElementById("registerPassword").value;
+
+        // Input validation
+        if (!name || !email || !password) {
+            alert("Please fill in all fields!");
+            return;
+        }
+
+        // Check if user already exists
+        let existingUser = users.find(user => user.email === email);
+        if (existingUser) {
+            alert("User already exists with that email!");
+            return;
+        }
+
+        // Create new user object
+        let newUser = {
+            name: name,
+            email: email,
+            password: hashPassword(password), // Save hashed password
+            interests: [],
+            image: null,
+            blocked: [],
+            lastActive: null,
+            online: false
+        };
+
+        // Save user to localStorage
+        users.push(newUser);
+        localStorage.setItem("users", JSON.stringify(users));
+
+        alert("Registration successful! Please login.");
+        window.location.href = "login.html";
+    }
+
+    // Basic hash function (for demonstration purposes)
+    function hashPassword(password) {
+        return password.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    }
+</script>
+
+</body>
+</html>

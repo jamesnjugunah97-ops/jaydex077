@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Dating Site</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffe6e6;
+            text-align: center;
+            padding: 50px;
+        }
+
+        h1 {
+            color: #ff3366;
+        }
+
+        a {
+            display: inline-block;
+            margin: 10px;
+            text-decoration: none;
+            color: white;
+            background-color: #ff3366;
+            padding: 10px 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>❤️ Welcome to My Dating Site</h1>
+    <p>Find someone special</p>
+
+    <a href="signup.html">Sign Up</a>
+    <a href="login.html">Login</a>
+
+    <script>
+        function signUp() {
+            let user = {
+                name: document.getElementById("name").value,
+                email: document.getElementById("email").value,
+                password: document.getElementById("password").value,
+                interest: document.getElementById("interest").value
+            };
+
+            localStorage.setItem("user", JSON.stringify(user));
+            alert("Account created!");
+            window.location.href = "login.html";
+        }
+    </script>
+
+</body>
+</html>

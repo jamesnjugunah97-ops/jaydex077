@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dexstar Dating Site</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+/* === Global === */
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to bottom, #ffe6e6, #ffd6e6);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 20px;
+    min-height: 100vh;
+    margin: 0;
+}
+
+h2,h3 { color:#ff3366; margin-bottom:10px; text-align:center; }
+
+/* === Profile Box === */
+.profile-box {
+    background-color: white;
+    padding: 25px;
+    width: 400px;
+    text-align: center;
+    border-radius: 15px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    max-height: 95vh;
+    overflow-y: auto;
+    position: relative;
+}
+
+.profile-box img {
+    width:120px;
+    height:120px;
+    border-radius:50%;
+    object-fit:cover;
+    border:3px solid #ff3366;
+    margin-bottom:10px;
+}
+
+input { width:100%; padding:8px; margin:5px 0; border-radius:5px; border:1px solid #ccc; }
+button {
+    width:100%; padding:10px; margin-top:5px;
+    background-color:#ff3366; color:white;
+    border:none; cursor:pointer; font-size:14px;
+    border-radius:5px; transition:0.3s;
+}
+button:hover { background-color:#e62e5c; }
+
+.edit-section { display:none; }
+hr { margin:15px 0; border:0; border-top:1px solid #eee; }
+
+/* === Matches === */
+.match {
+    background:#fff0f5; padding:10px; margin:8px 0;
+    border-radius:10px; text-align:left;
+    display:flex; justify-content:space-between; align-items:center;
+    position: relative;
+    transition:0.3s;
+}
+.match:hover { box-shadow:0 4px 10px rgba(0,0,0,0.2); }
+.match button { width:auto; padding:5px 10px; margin-left:5px; font-size:12px; cursor:pointer; }
+.notification {
+    background:red; color:white; border-radius:50%;
+    padding:2px 7px; font-size:12px; position:absolute;
+    top:-5px; right:-5px;
+}
+
+/* Hover profile preview */
+.match-preview {
+    display:none;
+    position:absolute; top:50px; left:50px;
+    width:180px; background:white; border:1px solid #ccc;
+    border-radius:10px; padding:10px; box-shadow:0 5px 15px rgba(0,0,0,0.3);
+    z-index: 200;
+    text-align:center;
+}
+.match-preview img { width:60px; height:60px; border-radius:50%; margin-bottom:5px; }
+
+/* === Chat Windows === */
+.chat-window {
+    position: fixed;
+    bottom: 0;
+    right: 20px;
+    width: 250px;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 10px 10px 0 0;
+    box-shadow: 0 0 15px rgba(0,0,0,0.4);
+    display: flex;
+    flex-direction: column;
+    margin-right: 10px;
+    z-index: 1000;
+    cursor: move;
+}
+.chat-header {
+    background:#ffb3c6; padding:5px 10px; display:flex; justify-content:space-between; align-items:center;
+    font-weight:bold;
+    cursor: grab;
+}
+.chat-header button { background: transparent; border:none; color:#333; cursor:pointer; font-size:14px; }
+.chat-box {
+    height:200px; overflow-y:auto; padding:8px; background:#f9f9f9; flex-grow:1;
+}
+.chat-msg {
+    padding:6px 12px; margin:4px 0; border-radius:20px; max-width:70%; word-wrap:break-word;
+    clear:both;
+}
+.chat-me { background:#ff3366; color:white; float:right; text-align:right; }
+.chat-them { background:#f2f2f2; color:black; float:left; text-align:left; }
+.chat-input { display:flex; border-top:1px solid #ccc; }
+.chat-input input { flex:1; border:none; padding:5px 8px; outline:none; }
+.chat-input button { width:auto; padding:5px 10px; border-radius:0; margin:0; cursor:pointer; }
+
+/* === Status === */
+.status { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:5px; }
+.online { background:green; }
+.offline { background:gray; }
+.last-active { font-size:12px; color:#999; }
+
+</style>
+</head>
+<body>
+
+<div class="profile-box">
+    <h2><i class="fa-solid fa-heart"></i> Dexstar Dating Site</h2>
+    <img id="profilePic" src="https://via.placeholder.com/120">
+    <input type="file" accept="image/*" onchange="uploadImage(event)">
+
+    <!-- VIEW PROFILE -->
+    <div id="viewProfile">
+        <p id="profileName"></p>
+        <p id="profileEmail"></p>
+        <p id="profileInterest"></p>
+        <button onclick="showEdit()"><i class="fa-solid fa-pen"></i> Edit Profile</button>
+        <button onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+    </div>
+
+    <!-- EDIT PROFILE -->
+    <div id="editProfile" class="edit-section">
+        <input type="text" id="editName" placeholder="Name">
+        <input type="text" id="editInterest" placeholder="Comma separated interests">
+        <button onclick="saveProfile()"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+        <button onclick="cancelEdit()"><i class="fa-solid fa-xmark"></i> Cancel</button>
+    </div>
+
+    <hr>
+    <h3><i class="fa-solid fa-users"></i> Matches</h3>
+    <div id="matches"></div>
+</div>
+
+<script>
+// === Data Handling ===
+let users = JSON.parse(localStorage.getItem("users")) || [];
+let user = JSON.parse(localStorage.getItem("currentUser"));
+let messages = JSON.parse(localStorage.getItem("messages")) || {};
+let blockedUsers = user?.blocked || [];
+const openChats = {}; 
+
+const profileName = document.getElementById("profileName");
+const profileEmail = document.getElementById("profileEmail");
+const profileInterest = document.getElementById("profileInterest");
+const editName = document.getElementById("editName");
+const editInterest = document.getElementById("editInterest");
+const viewProfile = document.getElementById("viewProfile");
+const editProfile = document.getElementById("editProfile");
+const profilePic = document.getElementById("profilePic");
+const matchesDiv = document.getElementById("matches");
+
+if(!user){ alert("Please login first"); window.location.href="login.html"; }
+
+loadProfile();
+showMatches();
+simulateActivity();
+setInterval(()=>{ simulateActivity(); refreshMessages(); },3000);
+
+// === Profile Functions ===
+function loadProfile(){
+    profileName.innerHTML = `<i class="fa-solid fa-user"></i> Name: ${user.name}`;
+    profileEmail.innerHTML = `<i class="fa-solid fa-envelope"></i> Email: ${user.email}`;
+    profileInterest.innerHTML = `<i class="fa-solid fa-star"></i> Interests: ${user.interests.join(", ")}`;
+    editName.value = user.name;
+    editInterest.value = user.interests.join(",");
+    profilePic.src = user.image || "https://via.placeholder.com/120";
+}
+function showEdit(){ viewProfile.style.display="none"; editProfile.style.display="block"; }
+function cancelEdit(){ editProfile.style.display="none"; viewProfile.style.display="block"; }
+function saveProfile(){
+    user.name = editName.value;
+    user.interests = editInterest.value.split(",").map(i=>i.trim());
+    users = users.map(u=> u.email===user.email? user : u );
+    localStorage.setItem("users", JSON.stringify(users));
+    localStorage.setItem("currentUser", JSON.stringify(user));
+    loadProfile(); showMatches(); cancelEdit();
+}
+function uploadImage(e){
+    let reader = new FileReader();
+    reader.onload = ()=> {
+        user.image = reader.result;
+        users = users.map(u=>u.email===user.email? user:u);
+        localStorage.setItem("users", JSON.stringify(users));
+        localStorage.setItem("currentUser", JSON.stringify(user));
+        profilePic.src = reader.result;
+    };
+    reader.readAsDataURL(e.target.files[0]);
+}
+
+// === Matches Functions ===
+function showMatches(){
+    matchesDiv.innerHTML="";
+    let matchedUsers = users.filter(u=> u.email!==user.email && !blockedUsers.includes(u.email) && u.interests.some(i=>user.interests.includes(i)));
+    if(matchedUsers.length===0){ matchesDiv.innerHTML="<p>No matches yet.</p>"; return; }
+
+    matchedUsers.forEach(match=>{
+        const div = document.createElement("div");
+        div.className="match";
+        div.innerHTML=`
+            <div>
+                <span class="status ${match.online?'online':'offline'}"></span>
+                <strong>${match.name}</strong><br>
+                Interests: ${match.interests.join(", ")}<br>
+                <span class="last-active">Last Active: ${match.lastActive || 'Just now'}</span>
+            </div>
+            <div>
+                <button onclick="openChat('${match.email}')">
+                    <i class="fa-solid fa-comments"></i>
+                    <span class="notification" id="badge-${match.email}" style="display:none;">0</span>
+                </button>
+                <button onclick="blockUser('${match.email}')"><i class="fa-solid fa-ban"></i></button>
+            </div>
+        `;
+
+        div.onmouseenter = ()=>{ 
+            const preview = document.createElement('div'); 
+            preview.className='match-preview';
+            preview.innerHTML = `<img src="${match.image || 'https://via.placeholder.com/60'}"><strong>${match.name}</strong><br>Interests: ${match.interests.join(", ")}`;
+            div.appendChild(preview); preview.style.display='block'; 
+        };
+        div.onmouseleave = ()=>{ const preview=div.querySelector('.match-preview'); if(preview) preview.remove(); };
+
+        matchesDiv.appendChild(div);
+    });
+}
+function blockUser(email){ 
+    if(!blockedUsers.includes(email)) blockedUsers.push(email); 
+    user.blocked = blockedUsers; 
+    localStorage.setItem("currentUser", JSON.stringify(user)); 
+    showMatches(); 
+    alert("User blocked!"); 
+}
+
+// === Chat Functions ===
+function getChatKey(a,b){ return [a,b].sort().join("_"); }
+function openChat(email){
+    if(openChats[email]) return;
+    const match=users.find(u=>u.email===email); if(!match) return;
+
+    const chatWin=document.createElement("div");
+    chatWin.className="chat-window";
+    chatWin.style.right=`${20 + Object.keys(openChats).length*270}px`;
+    chatWin.id=`chat-${email}`;
+    chatWin.innerHTML=`
+        <div class="chat-header" onmousedown="dragStart(event,'${email}')">
+            <span>${match.name}</span>
+            <button onclick="closeChat('${email}')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="chat-box" id="chat-box-${email}"></div>
+        <div class="chat-input">
+            <input type="text" id="chat-input-${email}" placeholder="Type message">
+            <button onclick="sendMessage('${email}')"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    `;
+    document.body.appendChild(chatWin);
+    openChats[email]=chatWin;
+    loadMessages(email);
+}
+
+// Draggable chat
+let dragData=null;
+function dragStart(e,email){
+    const win=openChats[email];
+    dragData={win, offsetX:e.clientX-win.offsetLeft, offsetY:e.clientY-win.offsetTop};
+    document.addEventListener("mousemove",dragMove);
+    document.addEventListener("mouseup",dragEnd);
+}
+function dragMove(e){ if(!dragData) return; dragData.win.style.left=(e.clientX-dragData.offsetX)+'px'; dragData.win.style.top=(e.clientY-dragData.offsetY)+'px'; }
+function dragEnd(){ dragData=null; document.removeEventListener("mousemove",dragMove); document.removeEventListener("mouseup",dragEnd); }
+function closeChat(email){ const win=openChats[email]; if(win){ win.remove(); delete openChats[email]; } }
+
+function loadMessages(email){
+    const key=getChatKey(user.email,email);
+    const chat=messages[key]||[];
+    const chatBox=document.getElementById(`chat-box-${email}`);
+    if(!chatBox) return;
+    chatBox.innerHTML="";
+    chat.forEach(msg=>{
+        if(msg.sender!==user.email) msg.read=true;
+        const p=document.createElement("p");
+        p.className="chat-msg "+(msg.sender===user.email?"chat-me":"chat-them");
+        p.innerText=msg.text;
+        chatBox.appendChild(p);
+    });
+    chatBox.scrollTop=chatBox.scrollHeight;
+    updateBadge(email);
+}
+
+function sendMessage(email){
+    const input=document.getElementById(`chat-input-${email}`);
+    if(!input) return;
+    const text=input.value.trim();
+    if(!text) return;
+    const key=getChatKey(user.email,email);
+    if(!messages[key]) messages[key]=[];
+    messages[key].push({sender:user.email,text,read:true});
+    localStorage.setItem("messages",JSON.stringify(messages));
+    input.value="";
+    loadMessages(email);
+}
+
+function updateBadge(email){
+    const badge=document.getElementById(`badge-${email}`);
+    const key=getChatKey(user.email,email);
+    const chat=messages[key]||[];
+    const count=chat.filter(m=>m.sender!==user.email && !m.read).length;
+    if(badge){ badge.style.display=count>0?'inline-block':'none'; badge.innerText=count; }
+}
+
+// Simulate online activity
+function simulateActivity(){
+    users.forEach(u=>{
+        if(u.email===user.email || blockedUsers.includes(u.email)) return;
+        u.online = Math.random()>0.3;
+        u.lastActive = new Date().toLocaleTimeString();
+        if(Math.random()<0.05){
+            const key=getChatKey(user.email,u.email);
+            if(!messages[key]) messages[key]=[];
+            messages[key].push({sender:u.email,text:"Hey! How's it going?", read:false});
+        }
+    });
+    showMatches();
+}
+function refreshMessages(){ Object.keys(openChats).forEach(email=>loadMessages(email)); }
+function logout(){ localStorage.removeItem("currentUser"); window.location.href="login.html"; }
+
+</script>
+</body>
+</html>
